@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>sam kapadia</title>
+    <style>
+        /* --- Basic Reset and Setup --- */
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden; /* Prevent scrollbars */
+            box-sizing: border-box;
+        }
+
+        /* --- Page Layout and Typography --- */
+        body {
+            background-color: #d02c04; 
+            color: #ffffff; 
+            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+            
+            /* Flexbox to position the h1 content at the bottom */
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+        }
+
+        /* --- Canvas Container Styling --- */
+        /* This div defines the area for our animation */
+        #canvas-container {
+            position: absolute;
+            /* Add margins */
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            /* Set the height to 25% of the viewport */
+            height: 25%;
+        }
+        
+        /* The canvas itself will fill its container */
+        #interactive-pattern {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* --- Text Styling (Unchanged) --- */
+        h1 {
+            font-size: 22rem;
+            font-weight: 300; 
+            white-space: nowrap;
+            letter-spacing: -0.12em;
+            transform: scaleY(0.9);
+            text-transform: lowercase;
+            margin: 0;
+            line-height: 0.6;
+            /* Ensure the text is on top of the absolutely positioned canvas container */
+            position: relative; 
+            z-index: 1;
+        }
+    </style>
+</head>
+<body>
+    <!-- The container for our animation, positioned at the top -->
+    <div id="canvas-container">
+        <canvas id="interactive-pattern"></canvas>
+    </div>
+    
+    <!-- The h1 text will appear at the bottom, as before -->
+    <h1>sam kapadia</h1>
+
+    <script>
+        const canvas = document.getElementById('interactive-pattern');
+        const ctx = canvas.getContext('2d');
+
+        // --- Configuration (Unchanged) ---
+        const config = {
+            backgroundColor: '#d02c04',
+            shapeColor: '#ffffff',
+            cellSize: 22,             
+            lineLength: 20,           
+            minLineWidth: 2,          
+            maxLineWidth: 9,          
+            influenceRadius: 250,     
+            baseAngle: Math.PI / 4,   
+            smoothness: 0.05          
+        };
+
+        // --- State Variables ---
+        let canvasRect; // To store the canvas's position and size
+        const mouse = { x: 0, y: 0 };
+        const smoothedMouse = { x: 0, y: 0 };
+
+        // --- Setup Function ---
+        function setup() {
+            // Set the canvas rendering resolution to match its CSS size
+            canvas.width = canvas.clientWidth;
+            canvas.height = canvas.clientHeight;
+            
+            // Get the position of the canvas on the page for accurate mouse tracking
+            canvasRect = canvas.getBoundingClientRect();
+            
+            // Initialize mouse in the center of the canvas
+            mouse.x = canvas.width / 2;
+            mouse.y = canvas.height / 2;
+            smoothedMouse.x = canvas.width / 2;
+            smoothedMouse.y = canvas.height / 2;
+        }
+
+        // --- Event Listeners ---
+        window.addEventListener('resize', setup);
+
+        // Update mouse coordinates relative to the canvas's top-left corner
+        window.addEventListener('mousemove', (e) => {
+            if (canvasRect) {
+                mouse.x = e.clientX - canvasRect.left;
+                mouse.y = e.clientY - canvasRect.top;
+            }
+        });
+
+        // --- Helper function for angle interpolation (Unchanged) ---
+        function interpolateAngle(a, b, t) {
+            let diff = b - a;
+            if (diff > Math.PI) diff -= 2 * Math.PI;
+            if (diff < -Math.PI) diff += 2 * Math.PI;
+            return a + diff * t;
+        }
+
+        // --- Main Animation Loop ---
+        function animate() {
+            smoothedMouse.x += (mouse.x - smoothedMouse.x) * config.smoothness;
+            smoothedMouse.y += (mouse.y - smoothedMouse.y) * config.smoothness;
+
+            // Clear the canvas with the background color each frame
+            ctx.fillStyle = config.backgroundColor;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const numCols = Math.ceil(canvas.width / config.cellSize);
+            const numRows = Math.ceil(canvas.height / config.cellSize);
+
+            for (let i = 0; i < numCols; i++) {
+                for (let j = 0; j < numRows; j++) {
+                    const x = i * config.cellSize + config.cellSize / 2;
+                    const y = j * config.cellSize + config.cellSize / 2;
+                    
+                    // The rest of the drawing logic is unchanged; it now operates
+                    // within the smaller canvas bounds automatically.
+                    const dx = x - smoothedMouse.x;
+                    const dy = y - smoothedMouse.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+
+                    const influence = Math.max(0, 1 - dist / config.influenceRadius);
+
+                    const angleToMouse = Math.atan2(dy, dx);
+                    const vortexAngle = angleToMouse + Math.PI / 2;
+                    const finalAngle = interpolateAngle(config.baseAngle, vortexAngle, influence);
+
+                    const lineWidth = config.minLineWidth + (config.maxLineWidth - config.minLineWidth) * (influence * influence);
+
+                    ctx.save();
+                    ctx.translate(x, y);
+                    ctx.rotate(finalAngle);
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(-config.lineLength / 2, 0);
+                    ctx.lineTo(config.lineLength / 2, 0);
+                    
+                    ctx.lineWidth = lineWidth;
+                    ctx.strokeStyle = config.shapeColor;
+                    ctx.lineCap = 'round';
+                    
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        // --- Start the application ---
+        setup();
+        animate();
+    </script>
+</body>
+</html>
